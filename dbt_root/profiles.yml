@@ -1,0 +1,13 @@
+# ใช้ค่า default ของ docker-compose (host = postgres) — override ได้ด้วย env var ตอนรันนอก docker
+credit_dw:
+  target: dev
+  outputs:
+    dev:
+      type: postgres
+      host: "{{ env_var('DBT_HOST', 'postgres') }}"
+      port: "{{ env_var('DBT_PORT', '5432') | int }}"
+      user: "{{ env_var('DBT_USER', 'dw_user') }}"
+      password: "{{ env_var('DBT_PASSWORD', 'dw_pass') }}"
+      dbname: "{{ env_var('DBT_DBNAME', 'credit_dw') }}"
+      schema: public
+      threads: 4
