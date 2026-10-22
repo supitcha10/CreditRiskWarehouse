@@ -12,24 +12,37 @@ Stack: Docker Compose · PostgreSQL 16 · dbt · Apache Airflow (+ Cosmos) · Me
 | Facts · CUBE · KPI layer · Tests | คนที่ 3 | ⏳ |
 | Signals · Scorecard · Watchlist · Dashboards | คนที่ 4 | ⏳ |
 
-## โครงสร้าง
+## โครงสร้าง (ตรงกับหัวข้อ 10 ใน Notion — [n] = คนที่รับผิดชอบ)
 
 ```
-raw_data/                 Berka 8 ไฟล์ (ไม่ commit — โหลดจาก Kaggle เอง)
-dbt_root/profiles.yml     ต่อ Postgres (ค่า default ตาม docker-compose, override ด้วย env DBT_HOST/DBT_PORT/...)
-dbt/credit_dw/
-  macros/                 parse_yymmdd · birth_gender/birth_date · surrogate_key · generate_schema_name
-  seeds/                  czech_code_map.csv (แปลรหัสเช็ก + flag สัญญาณ)
-  models/sources.yml      ตาราง raw.*
-  models/staging/         stg_* 8 ตัว                        → schema staging
-  models/intermediate/    int_account_risk_tier               → schema staging
-  models/marts/dims/      dim_* · bridge_account_client       → schema core
-  snapshots/              snap_account_risk_tier              → schema core
-scripts/
-  dev_load_raw.py         DEV ONLY: โหลด CSV → raw.* (ใช้ระหว่างรอ loader จริงของคนที่ 1)
-  gen_data_dictionary.py  สร้าง docs/data_dictionary.md จาก DB จริง
-docs/                     data_profile.md · data_dictionary.md
-erd/                      ERD (.mmd + .png)
+credit-risk-dw/
+├── docker-compose.yaml · dockerfile.airflow · .env.example   # [1] (ยังไม่มี)
+├── sql/init/                 # [1] สร้าง DB credit_dw + schema raw/staging/core/mart
+├── raw_data/                 # Berka CSV (ไม่ commit — .gitignore)
+├── dags/                     # [1] berka_full_load · berka_time_machine · utils/load_raw.py
+├── dbt_root/profiles.yml     # [1] ต่อ Postgres (override ด้วย env DBT_HOST/DBT_PORT/...)
+├── dbt/credit_dw/
+│   ├── dbt_project.yml
+│   ├── macros/               # [2] parse_yymmdd · decode_birth_number · surrogate_key · generate_schema_name
+│   ├── seeds/                # [2] czech_code_map · [3] metric_definition · [4] scorecard_weights
+│   ├── snapshots/            # [2] snap_account_risk_tier
+│   ├── models/
+│   │   ├── sources.yml       # [2] raw.*
+│   │   ├── staging/          # [2] stg_* 8 ตัว                    → schema staging
+│   │   ├── intermediate/     # [2][3] int_account_risk_tier (ชั่วคราว)
+│   │   └── marts/
+│   │       ├── dims/         # [2] dim_* · bridge_account_client   → schema core
+│   │       ├── facts/        # [3]
+│   │       ├── aggregates/   # [3]
+│   │       └── signals/      # [4]
+│   └── tests/                # [3] singular tests
+├── metabase/                 # [4]
+├── scripts/                  # DEV ONLY: dev_load_raw.py · gen_data_dictionary.py
+└── docs/
+    ├── erd/                  # [2] .mmd + .png
+    ├── data_dictionary.md    # [2]
+    ├── data_profile.md       # [2]
+    └── findings_q1_q7.md     # [4]
 ```
 
 ## วิธีรัน (ส่วนของคนที่ 2)
