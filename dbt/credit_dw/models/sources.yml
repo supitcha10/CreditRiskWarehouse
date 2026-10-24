@@ -1,0 +1,18 @@
+version: 2
+
+# ตาราง raw ที่คนที่ 1 โหลดเข้ามา (E + L) — ทุกคอลัมน์เป็น text, ชื่อคอลัมน์ = header ของไฟล์ (lowercase)
+# + audit columns: _batch_id, _source_file, _loaded_at
+sources:
+  - name: raw
+    schema: raw
+    tables:
+      - name: account
+      - name: client
+      - name: disp
+      - name: card
+      - name: loan
+      - name: order
+        quoting:
+          identifier: true   # "order" เป็นคำสงวนใน SQL
+      - name: trans
+      - name: district

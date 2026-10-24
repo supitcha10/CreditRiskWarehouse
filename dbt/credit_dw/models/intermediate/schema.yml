@@ -1,0 +1,13 @@
+version: 2
+models:
+  - name: int_account_risk_tier
+    description: "risk tier ของแต่ละบัญชี ณ เดือน var('run_month') — กฎชั่วคราวจนกว่าคนที่ 4 ส่งกฎจริง · ป้อนให้ snap_account_risk_tier"
+    columns:
+      - name: account_id
+        data_tests: [unique, not_null]
+      - name: risk_tier
+        description: "Red = ดอกเบี้ยปรับหรือยอดติดลบ · Amber = มีสินเชื่อและยอดต่ำสุดต่ำกว่าค่างวด · Green = อื่น ๆ"
+        data_tests:
+          - accepted_values: {values: ['Green', 'Amber', 'Red']}
+      - name: as_of_month
+        description: "เดือนที่ประเมิน (= run_month)"

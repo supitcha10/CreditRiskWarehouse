@@ -1,0 +1,84 @@
+erDiagram
+  dim_account ||--o| fct_loan_lifecycle : "borrows"
+  dim_district ||--o{ fct_loan_lifecycle : "version at loan_date"
+  dim_client ||--o{ fct_loan_lifecycle : "owner"
+  dim_card ||--o{ fct_loan_lifecycle : "owner card"
+  dim_date ||--o{ fct_loan_lifecycle : "5 date roles"
+  fct_loan_lifecycle ||--|{ fct_loan_signals : "3 / 6 / 12 month windows"
+  dim_account ||--o{ snap_account_risk_tier : "dbt snapshot (SCD2)"
+  snap_account_risk_tier ||--|| dim_account_risk_tier : "valid_from = data month"
+  dim_account ||--o{ dim_account_risk_tier : "tier history"
+  fct_loan_lifecycle {
+    varchar loan_sk PK
+    int loan_id UK
+    varchar account_sk FK
+    varchar district_sk FK "version at loan_date"
+    varchar owner_client_sk FK
+    varchar owner_card_sk FK "nullable"
+    int account_open_date_sk FK
+    int loan_date_sk FK
+    int first_payment_date_sk FK
+    int last_payment_date_sk FK
+    int maturity_date_sk FK
+    numeric amount
+    smallint duration_months
+    numeric monthly_payment
+    smallint payments_expected
+    smallint payments_made
+    char1 status "A B C D"
+    boolean is_bad "B or D"
+    boolean is_running "C or D"
+  }
+  fct_loan_signals {
+    varchar loan_sk PK, FK
+    smallint window_months PK "3 / 6 / 12"
+    int s01_negative_txn
+    int s02_sanction_interest
+    numeric s03_min_balance
+    numeric s04_balance_cv
+    numeric s05_income_regularity
+    numeric s06_payment_burden
+    numeric s07_cash_ratio
+    numeric s08_balance_slope
+    int s09_account_age_days
+    numeric s10_fixed_obligation_ratio
+    numeric s11_district_stress
+    varchar s12_card_type
+    int risk_score
+    char1 risk_grade "A to E"
+  }
+  snap_account_risk_tier {
+    varchar dbt_scd_id PK
+    int account_id
+    varchar risk_tier "Green / Amber / Red"
+    varchar tier_reason
+    numeric min_balance
+    date as_of_month "data month"
+    timestamp dbt_valid_from "run time"
+    timestamp dbt_valid_to "run time"
+  }
+  dim_account_risk_tier {
+    varchar account_risk_tier_sk PK
+    varchar account_sk FK
+    int account_id
+    varchar risk_tier
+    varchar tier_reason
+    date valid_from "data month"
+    date valid_to
+    boolean is_current
+  }
+  dim_account {
+    varchar account_sk PK
+  }
+  dim_district {
+    varchar district_sk PK
+  }
+  dim_client {
+    varchar client_sk PK
+  }
+  dim_card {
+    varchar card_sk PK
+  }
+  dim_date {
+    int date_sk PK
+  }

@@ -1,0 +1,77 @@
+erDiagram
+  district ||--o{ account : "branch located in"
+  district ||--o{ client : "lives in"
+  account ||--o{ disp : "has users"
+  client ||--o{ disp : "has rights to"
+  disp ||--o| card : "issued"
+  account ||--o| loan : "borrows"
+  account ||--o{ order : "standing orders"
+  account ||--o{ trans : "posts"
+
+  district {
+    int A1_district_id PK
+    varchar A2_district_name
+    varchar A3_region
+    int A4_inhabitants
+    int A5_A8_municipalities "by size band"
+    int A9_n_cities
+    numeric A10_urban_ratio
+    int A11_avg_salary
+    numeric A12_unemployment_95
+    numeric A13_unemployment_96
+    int A14_entrepreneurs_per_1000
+    int A15_crimes_95
+    int A16_crimes_96
+  }
+  account {
+    int account_id PK
+    int district_id FK
+    varchar frequency "POPLATEK ..."
+    char6 date "YYMMDD"
+  }
+  client {
+    int client_id PK
+    char6 birth_number "YYMM+50DD = female"
+    int district_id FK
+  }
+  disp {
+    int disp_id PK
+    int client_id FK
+    int account_id FK
+    varchar type "OWNER / DISPONENT"
+  }
+  card {
+    int card_id PK
+    int disp_id FK
+    varchar type "junior / classic / gold"
+    varchar issued "YYMMDD hh:mm:ss"
+  }
+  loan {
+    int loan_id PK
+    int account_id FK
+    char6 date "YYMMDD"
+    int amount
+    int duration "months"
+    numeric payments "monthly"
+    char1 status "A B C D"
+  }
+  order {
+    int order_id PK
+    int account_id FK
+    varchar bank_to
+    int account_to
+    numeric amount
+    varchar k_symbol
+  }
+  trans {
+    int trans_id PK
+    int account_id FK
+    char6 date "YYMMDD"
+    varchar type "PRIJEM / VYDAJ / VYBER"
+    varchar operation
+    numeric amount
+    numeric balance
+    varchar k_symbol
+    varchar bank
+    int account
+  }

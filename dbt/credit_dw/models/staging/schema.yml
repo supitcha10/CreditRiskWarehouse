@@ -1,0 +1,133 @@
+version: 2
+
+# Staging = 1 แถว raw → 1 แถว staging · cast ชนิดข้อมูล · แปลรหัสภาษาเช็ก · ค่าว่าง → NULL · ยังไม่ join ตารางธุรกิจ
+models:
+  - name: stg_account
+    description: "บัญชี — 1 แถวต่อ 1 บัญชี (4,500)"
+    columns:
+      - name: account_id
+        data_tests: [unique, not_null]
+      - name: district_id
+        data_tests:
+          - not_null
+          - relationships: {to: ref('stg_district'), field: district_id}
+      - name: frequency_code
+        data_tests:
+          - accepted_values: {values: ['POPLATEK MESICNE', 'POPLATEK TYDNE', 'POPLATEK PO OBRATU']}
+      - name: statement_frequency
+        description: "frequency ที่แปลเป็นอังกฤษแล้ว"
+        data_tests: [not_null]
+      - name: open_date
+        data_tests: [not_null]
+
+  - name: stg_client
+    description: "ลูกค้า — 1 แถวต่อ 1 คน (5,369) · gender/birth_date decode จาก birth_number"
+    columns:
+      - name: client_id
+        data_tests: [unique, not_null]
+      - name: gender
+        data_tests:
+          - accepted_values: {values: ['M', 'F']}
+      - name: birth_date
+        data_tests: [not_null]
+      - name: district_id
+        data_tests:
+          - relationships: {to: ref('stg_district'), field: district_id}
+
+  - name: stg_disp
+    description: "สิทธิ์ลูกค้าบนบัญชี — ทุกบัญชีมี OWNER 1 คน และ DISPONENT ได้อีก 0–1 คน"
+    columns:
+      - name: disp_id
+        data_tests: [unique, not_null]
+      - name: client_id
+        data_tests:
+          - relationships: {to: ref('stg_client'), field: client_id}
+      - name: account_id
+        data_tests:
+          - relationships: {to: ref('stg_account'), field: account_id}
+      - name: disp_type
+        data_tests:
+          - accepted_values: {values: ['OWNER', 'DISPONENT']}
+
+  - name: stg_card
+    description: "บัตร — 892 ใบ · ออกให้ OWNER เท่านั้น · 1 บัญชีมีบัตรได้ไม่เกิน 1 ใบ"
+    columns:
+      - name: card_id
+        data_tests: [unique, not_null]
+      - name: disp_id
+        data_tests:
+          - unique
+          - relationships: {to: ref('stg_disp'), field: disp_id}
+      - name: card_type
+        data_tests:
+          - accepted_values: {values: ['junior', 'classic', 'gold']}
+      - name: issued_date
+        data_tests: [not_null]
+
+  - name: stg_loan
+    description: "สินเชื่อ — 682 สัญญา · 1 บัญชีมีได้ไม่เกิน 1 สัญญา"
+    columns:
+      - name: loan_id
+        data_tests: [unique, not_null]
+      - name: account_id
+        data_tests:
+          - unique
+          - relationships: {to: ref('stg_account'), field: account_id}
+      - name: loan_date
+        data_tests: [not_null]
+      - name: status
+        data_tests:
+          - accepted_values: {values: ['A', 'B', 'C', 'D']}
+      - name: monthly_payment
+        data_tests: [not_null]
+
+  - name: stg_order
+    description: "คำสั่งโอนเงินประจำ — 6,471 รายการ"
+    columns:
+      - name: order_id
+        data_tests: [unique, not_null]
+      - name: account_id
+        data_tests:
+          - relationships: {to: ref('stg_account'), field: account_id}
+      - name: k_symbol
+        description: "ต้องแปลได้ทุกแถวที่มีรหัส"
+        data_tests:
+          - not_null:
+              config: {where: "k_symbol_code is not null"}
+
+  - name: stg_trans
+    description: "ธุรกรรม — 1,056,320 รายการ · signed_amount = เงินเข้า + / เงินออก −"
+    columns:
+      - name: trans_id
+        data_tests: [unique, not_null]
+      - name: account_id
+        data_tests:
+          - not_null
+          - relationships: {to: ref('stg_account'), field: account_id}
+      - name: trans_date
+        data_tests: [not_null]
+      - name: type_code
+        data_tests:
+          - accepted_values: {values: ['PRIJEM', 'VYDAJ', 'VYBER']}
+      - name: trans_type
+        data_tests: [not_null]
+      - name: operation
+        data_tests:
+          - not_null:
+              config: {where: "operation_code is not null"}
+      - name: k_symbol
+        data_tests:
+          - not_null:
+              config: {where: "k_symbol_code is not null"}
+
+  - name: stg_district
+    description: "ข้อมูลเขต 77 แห่ง · Jesenik (69) ไม่มีข้อมูลว่างงาน/อาชญากรรมปี 95 ('?' → NULL)"
+    columns:
+      - name: district_id
+        data_tests: [unique, not_null]
+      - name: region_name
+        data_tests: [not_null]
+      - name: unemployment_96
+        data_tests: [not_null]
+      - name: crimes_96
+        data_tests: [not_null]
