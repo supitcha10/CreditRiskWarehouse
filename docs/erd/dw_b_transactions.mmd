@@ -1,0 +1,71 @@
+erDiagram
+  dim_account ||--o{ fct_transaction : "posts"
+  dim_trans_type ||--o{ fct_transaction : "classifies"
+  dim_date ||--o{ fct_transaction : "trans_date"
+  dim_account ||--o{ fct_account_month : "1 row per month"
+  dim_date ||--o{ fct_account_month : "month_end"
+  dim_account ||--o{ fct_standing_order : "orders"
+  dim_trans_type ||--o{ fct_standing_order : "k_symbol"
+  fct_transaction {
+    int trans_id PK "degenerate"
+    varchar account_sk FK
+    int date_sk FK
+    varchar trans_type_sk FK
+    numeric amount
+    numeric signed_amount "additive"
+    numeric balance_after "semi-additive"
+    varchar partner_bank
+    int partner_account
+    date batch_month "incremental key"
+  }
+  fct_account_month {
+    varchar account_sk PK, FK
+    int month_end_date_sk PK, FK
+    numeric opening_balance
+    numeric closing_balance "semi-additive"
+    numeric min_balance
+    numeric inflow
+    numeric outflow
+    int n_trans
+    int n_negative_balance
+    int n_sanction_interest
+  }
+  fct_standing_order {
+    int order_id PK "degenerate"
+    varchar account_sk FK
+    varchar trans_type_sk FK
+    varchar bank_to
+    int account_to
+    numeric amount
+  }
+  dim_trans_type {
+    varchar trans_type_sk PK
+    varchar type_code "Czech"
+    varchar operation_code "Czech"
+    varchar k_symbol_code "Czech"
+    varchar trans_type
+    varchar operation
+    varchar k_symbol
+    varchar description
+    boolean is_income "excl. bank interest"
+    boolean is_bank_interest "UROK"
+    boolean is_cash_withdrawal "customer cash only"
+    boolean is_penalty "SANKC. UROK"
+    boolean is_loan_payment "UVER"
+  }
+  dim_date {
+    int date_sk PK "YYYYMMDD"
+    date full_date UK
+    smallint year
+    smallint quarter
+    smallint month
+    varchar year_month
+    date month_start
+    varchar month_name
+    smallint day_of_week
+    boolean is_weekend
+    boolean is_month_end
+  }
+  dim_account {
+    varchar account_sk PK
+  }

@@ -1,0 +1,17 @@
+version: 2
+seeds:
+  - name: czech_code_map
+    description: "ตารางแปลรหัสภาษาเช็ก → อังกฤษ/ไทย สร้างจากรหัสที่มีจริงในข้อมูล (ดู docs/data_profile.md) + flag ที่สัญญาณใช้"
+    columns:
+      - name: column_name
+        description: "คอลัมน์ต้นทาง: frequency / type / operation / k_symbol"
+      - name: code
+        description: "รหัสภาษาเช็กตามไฟล์"
+      - name: is_income
+        description: "type = PRIJEM (เงินเข้า)"
+      - name: is_cash_withdrawal
+        description: "type/operation ที่เป็นการถอนเงินสด"
+      - name: is_penalty
+        description: "SANKC. UROK — ดอกเบี้ยปรับเพราะยอดติดลบ"
+      - name: is_loan_payment
+        description: "UVER — ผ่อนสินเชื่อ"

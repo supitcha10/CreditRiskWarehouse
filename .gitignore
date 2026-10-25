@@ -1,0 +1,10 @@
+# ข้อมูล Berka — ให้แต่ละคนดาวน์โหลดจาก Kaggle เอง
+raw_data/*.csv
+# dbt
+dbt/**/target/
+dbt/**/dbt_packages/
+dbt/**/logs/
+logs/
+# python / env
+__pycache__/
+.env
