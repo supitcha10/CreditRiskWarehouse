@@ -1,0 +1,6 @@
+risk_grade,min_score,max_score,grade_label
+A,0,15,Very low risk
+B,16,30,Low risk
+C,31,45,Medium risk
+D,46,60,High risk
+E,61,9999,Very high risk

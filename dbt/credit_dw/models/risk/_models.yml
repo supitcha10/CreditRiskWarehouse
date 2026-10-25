@@ -1,0 +1,119 @@
+version: 2
+
+# [คนที่ 4] คำอธิบายโมเดล + generic tests
+
+models:
+  - name: input_loans
+    description: "INPUT สินเชื่อ (stub จากไฟล์ดิบ หรือ fact ของคนที่ 3)"
+    columns:
+      - name: loan_id
+        tests: [unique, not_null]
+      - name: loan_date
+        tests: [not_null]
+      - name: status
+        tests:
+          - accepted_values:
+              values: ["A", "B", "C", "D"]
+
+  - name: input_transactions
+    description: "INPUT รายการเงินเข้าออก"
+    columns:
+      - name: trans_id
+        tests: [unique, not_null]
+      - name: txn_date
+        tests: [not_null]
+
+  - name: input_accounts
+    columns:
+      - name: account_id
+        tests: [unique, not_null]
+
+  - name: input_districts
+    columns:
+      - name: district_id
+        tests: [unique, not_null]
+
+  - name: int_loan_signal_values
+    description: "ค่าดิบของสัญญาณ S01–S12 ต่อสินเชื่อ × หน้าต่าง (3/6/12 เดือนก่อนวันกู้)"
+    tests:
+      - unique_combination:
+          columns: ["loan_id", "window_months"]
+    columns:
+      - name: loan_id
+        tests: [not_null]
+
+  - name: int_loan_signal_points
+    description: "แต้มของแต่ละสัญญาณต่อสินเชื่อ × หน้าต่าง (รูปแบบยาว) ใช้อธิบายที่มาของคะแนน"
+    tests:
+      - unique_combination:
+          columns: ["window_months", "loan_id", "signal_code"]
+    columns:
+      - name: points
+        tests: [not_null]
+
+  - name: int_loan_window_scores
+    description: "risk_score / risk_grade ต่อสินเชื่อ × หน้าต่าง (ใช้เทียบ Q5)"
+    tests:
+      - unique_combination:
+          columns: ["loan_id", "window_months"]
+    columns:
+      - name: risk_grade
+        tests: [not_null]
+
+  - name: fct_loan_signals
+    description: "สัญญาณ + แต้ม + risk_score + risk_grade ต่อสินเชื่อ (ตารางหลักของคนที่ 4)"
+    columns:
+      - name: loan_id
+        tests: [unique, not_null]
+      - name: risk_score
+        description: "ผลรวมแต้ม S01–S12 (ห้ามเปลี่ยนชื่อ คนที่ 3 ใช้)"
+        tests: [not_null]
+      - name: risk_grade
+        description: "A–E ตาม seeds/risk_grade_bands.csv (ห้ามเปลี่ยนชื่อ คนที่ 3 ใช้)"
+        tests:
+          - not_null
+          - accepted_values:
+              values: ["A", "B", "C", "D", "E"]
+
+  - name: mart_backtest_grade
+    description: "หนี้เสียจริงรายเกรด แยกช่วง all / train / test"
+
+  - name: mart_backtest_summary
+    description: "capture@20% (R006) และ lift (R007) แยกช่วง all / train / test"
+
+  - name: mart_watchlist
+    description: "Q7: สินเชื่อสถานะ C ที่ได้เกรด D–E พร้อม 3 เหตุผลหลัก + วงเงิน"
+    columns:
+      - name: loan_id
+        tests: [unique, not_null]
+      - name: status
+        tests:
+          - accepted_values:
+              values: ["C"]
+      - name: reason_1
+        description: "สัญญาณที่ให้แต้มมากที่สุด"
+        tests: [not_null]
+
+  - name: mart_window_comparison
+    description: "Q5: capture rate / lift ของหน้าต่าง 3 / 6 / 12 เดือน"
+    columns:
+      - name: window_months
+        tests: [unique, not_null]
+
+  - name: mart_signal_good_vs_bad
+    description: "Q1: การกระจายของแต่ละสัญญาณ กลุ่มดี (A/C) vs กลุ่มมีปัญหา (B/D)"
+    tests:
+      - unique_combination:
+          columns: ["signal_code", "loan_group"]
+
+  - name: mart_payment_burden_curve
+    description: "Q6: อัตราหนี้เสียตามช่วงภาระผ่อน S06"
+    columns:
+      - name: band_order
+        tests: [unique, not_null]
+
+  - name: mart_district_risk
+    description: "Q2: อัตราว่างงาน vs อัตราหนี้เสีย รายเขต (+ region สำหรับ drill-down)"
+    columns:
+      - name: district_id
+        tests: [unique, not_null]
