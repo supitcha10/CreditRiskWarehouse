@@ -12,12 +12,13 @@ models:
         description: "Red = ยอดติดลบหรือดอกเบี้ยปรับ · Amber = เคยแดงใน 2 เดือนก่อน / ยอดต่ำสุด < 5,000 / ยอดลดติดกัน 2 เดือนและต่ำสุด < 10,000 · Green = อื่น ๆ"
         data_tests:
           - not_null
-          - accepted_values: {values: ['Green', 'Amber', 'Red']}
+          - accepted_values: {arguments: {values: ['Green', 'Amber', 'Red']}}
       - name: tier_reason
         data_tests:
           - not_null
           - accepted_values:
-              values: ['negative_balance', 'sanction_interest', 'recent_red', 'low_min_balance', 'declining_low_balance', 'ok']
+              arguments:
+                values: ['negative_balance', 'sanction_interest', 'recent_red', 'low_min_balance', 'declining_low_balance', 'ok']
       - name: min_balance
         description: "ยอดต่ำสุดของเดือน"
       - name: closing_balance
