@@ -16,8 +16,6 @@ vars:
   # เดือนที่ Time Machine กำลังรัน (Airflow ส่งมาเป็น {{ ds }}) — default = เดือนสุดท้ายของข้อมูล
   run_month: '1998-12-01'
   # ---- Risk Analytics ----
-  use_stubs: true
-  raw_schema: raw
   signal_window_months: 6
   signal_windows: [3, 6, 12]
   train_end_year: 1996
@@ -68,8 +66,11 @@ models:
     risk:
       +tags: ["risk_analytics"]
       inputs:
+        +schema: staging
         +materialized: view
       intermediate:
+        +schema: staging
         +materialized: table
       marts:
+        +schema: mart
         +materialized: table

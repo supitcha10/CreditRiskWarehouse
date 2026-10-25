@@ -1,42 +1,16 @@
 {#-
-  [คนที่ 4] INPUT: รายการเงินเข้าออก 1 แถว = 1 transaction
-  ─────────────────────────────────────────────────────────
-  สัญญากับคนที่ 3 (คอลัมน์ที่ต้องได้):
-    trans_id, account_id, txn_date, txn_type, operation, k_symbol,
-    amount (บวกเสมอ), signed_amount (+เข้า / -ออก), balance (ยอดหลังรายการ)
-  use_stubs = true  → อ่านจากไฟล์ดิบ trans
-  use_stubs = false → อ่านจาก fct_transaction ของคนที่ 3 (แก้ชื่อคอลัมน์ด้านล่างให้ตรงที่ตกลง)
+  [คนที่ 4] INPUT: รายการเงินเข้าออก 1 แถว = 1 transaction (จาก stg_trans ของคนที่ 2)
+  ใช้รหัสภาษาเช็ก (*_code) เพราะกฎ signal อ้างรหัส เช่น 'SANKC. UROK', 'VYBER'
+  TODO: เมื่อ fct_transaction (คนที่ 3) พร้อม ให้เปลี่ยน ref มาที่ตารางนั้น
 -#}
-
-{% if var('use_stubs', true) %}
-
-select
-    {{ clean_num('trans_id') }}::bigint          as trans_id,
-    {{ clean_num('account_id') }}::bigint        as account_id,
-    {{ parse_cz_date('date') }}                     as txn_date,
-    {{ clean_text('type') }}                     as txn_type,
-    {{ clean_text('operation') }}                as operation,
-    {{ clean_text('k_symbol') }}                 as k_symbol,
-    {{ clean_num('amount') }}                    as amount,
-    case when {{ clean_text('type') }} = 'PRIJEM'
-         then {{ clean_num('amount') }}
-         else -{{ clean_num('amount') }}
-    end                                          as signed_amount,
-    {{ clean_num('balance') }}                   as balance
-from {{ source('raw_files', 'trans') }}
-
-{% else %}
-
 select
     trans_id,
     account_id,
-    txn_date,
-    txn_type,
-    operation,
-    k_symbol,
+    trans_date      as txn_date,
+    type_code       as txn_type,
+    operation_code  as operation,
+    k_symbol_code   as k_symbol,
     amount,
     signed_amount,
-    balance
-from {{ ref('fct_transaction') }}   -- TODO: ชื่อตาราง/คอลัมน์ตามที่ตกลงกับคนที่ 3
-
-{% endif %}
+    balance_after   as balance
+from {{ ref('stg_trans') }}

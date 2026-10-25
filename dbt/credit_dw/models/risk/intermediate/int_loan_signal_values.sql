@@ -1,20 +1,24 @@
 {#-
-  [คนที่ 4] ค่าดิบของสัญญาณ S01–S12 ต่อสินเชื่อ
+  [คนที่ 4] ค่าดิบของสัญญาณ S01–S12 ต่อสินเชื่อ (ชื่อคอลัมน์ตาม ERD ในแผน)
   1 แถว = 1 สินเชื่อ × 1 หน้าต่าง (3/6/12 เดือน)  (ยังไม่แปลงเป็นแต้ม)
   S09, S11, S12 ไม่ขึ้นกับหน้าต่าง จึงมีค่าเท่ากันทุกหน้าต่าง
 
-  S01 จำนวนครั้งที่ยอดคงเหลือติดลบ
-  S02 จำนวนครั้งที่โดนดอกเบี้ยปรับ (k_symbol = 'SANKC. UROK')
-  S03 ยอดคงเหลือต่ำสุด
-  S04 ความผันผวนของยอดสิ้นเดือน (CV = stddev / mean)
-  S05 สัดส่วนเดือนที่มีเงินเข้า (ไม่นับดอกเบี้ยรับ UROK)
-  S06 ค่างวด ÷ เงินเข้าเฉลี่ยต่อเดือน
-  S07 สัดส่วนการถอนเงินสด (operation = 'VYBER') ต่อเงินออกทั้งหมด
-  S08 แนวโน้มยอดสิ้นเดือน (slope ต่อเดือน)
-  S09 อายุบัญชี ณ วันกู้ (วัน)
-  S10 ยอดโอนประจำ (ไม่นับ UVER = ค่างวดของสินเชื่อนี้เอง) ÷ เงินเข้าเฉลี่ยต่อเดือน
-  S11 อัตราว่างงานของเขต ณ ปีที่กู้ (กู้ ≤ 1995 ใช้ค่าปี 95, หลังจากนั้นใช้ปี 96)
-  S12 มีบัตรที่ออกก่อนวันกู้ไหม (1 = มี, 0 = ไม่มี)
+  S01 s01_negative_txn           จำนวนครั้งที่ยอดคงเหลือติดลบ
+  S02 s02_sanction_interest      จำนวนครั้งที่โดนดอกเบี้ยปรับ (k_symbol = 'SANKC. UROK')
+  S03 s03_min_balance            ยอดคงเหลือต่ำสุด
+  S04 s04_balance_cv             ความผันผวนของยอดสิ้นเดือน (CV = stddev / mean)
+  S05 s05_income_regularity      สัดส่วนเดือนที่มีเงินเข้า (ไม่นับดอกเบี้ยรับ UROK)
+  S06 s06_payment_burden         ค่างวด ÷ เงินเข้าเฉลี่ยต่อเดือน
+  S07 s07_cash_ratio             สัดส่วนการถอนเงินสด (operation = 'VYBER') ต่อเงินออกทั้งหมด
+  S08 s08_balance_slope          แนวโน้มยอดสิ้นเดือน (slope ต่อเดือน)
+  S09 s09_account_age_days       อายุบัญชี ณ วันกู้ (วัน)
+  S10 s10_fixed_obligation_ratio ยอดตัดโอนประจำในหน้าต่าง (POJISTNE / SIPO / LEASING) ต่อเดือน ÷ เงินเข้าเฉลี่ยต่อเดือน
+                                 ไม่ใช้ตาราง order เพราะไม่มีวันที่ (เป็นภาพปลายปี 98 → ข้อมูลรั่ว)
+  S11 s11_district_stress        อัตราว่างงานของเขต ณ วันกู้ (SCD2) × (เงินเดือนเฉลี่ยทุกเขต ÷ เงินเดือนเฉลี่ยของเขต)
+                                 = ว่างงานที่ถ่วงด้วยรายได้: เขตเงินเดือนต่ำกว่าค่าเฉลี่ย ค่าจะสูงขึ้น
+  S12 s12_card_type              ประเภทบัตรของเจ้าของบัญชีที่ออกก่อนวันกู้ (none / junior / classic / gold)
+
+  is_thin_file = มีรายการไม่ครบทุกเดือนในหน้าต่าง (บัญชีใหม่) → สัญญาณคำนวณจากข้อมูลน้อย ให้ดูคู่กับ S09
 -#}
 
 {%- set windows = var('signal_windows', [3, 6, 12]) -%}
@@ -35,8 +39,8 @@ txn_agg as (
     select
         loan_id,
         window_months,
-        count(*) filter (where balance < 0)                                    as s01_negative_balance_count,
-        count(*) filter (where k_symbol = 'SANKC. UROK')                       as s02_sanction_interest_count,
+        count(*) filter (where balance < 0)                                    as s01_negative_txn,
+        count(*) filter (where k_symbol = 'SANKC. UROK')                       as s02_sanction_interest,
         min(balance)                                                           as s03_min_balance,
         count(distinct txn_month)                                              as n_months,
         count(distinct txn_month)
@@ -44,7 +48,9 @@ txn_agg as (
         sum(signed_amount)
             filter (where signed_amount > 0 and coalesce(k_symbol, '') <> 'UROK') as income_total,
         sum(amount) filter (where signed_amount < 0)                           as outflow_total,
-        sum(amount) filter (where signed_amount < 0 and operation = 'VYBER')   as cash_withdrawal_total
+        sum(amount) filter (where signed_amount < 0 and operation = 'VYBER')   as cash_withdrawal_total,
+        sum(amount) filter (where signed_amount < 0
+                            and k_symbol in ('POJISTNE', 'SIPO', 'LEASING'))   as fixed_obligation_total
     from w
     group by loan_id, window_months
 ),
@@ -76,15 +82,15 @@ month_stats as (
     group by loan_id, window_months
 ),
 
-orders as (
-    select account_id, sum(amount) as standing_order_total
-    from {{ ref('input_standing_orders') }}
-    where coalesce(k_symbol, '') <> 'UVER'
-    group by account_id
+districts as (
+    select
+        d.*,
+        avg(d.avg_salary) over () as all_district_avg_salary
+    from {{ ref('input_districts') }} d
 ),
 
 cards as (
-    select l.loan_id, max(c.card_type) as card_type_before_loan
+    select l.loan_id, max(c.card_type) as card_type
     from loans l
     join {{ ref('input_owner_cards') }} c
       on c.account_id = l.account_id
@@ -106,32 +112,31 @@ select
     (l.status in ('B', 'D'))                                          as is_bad,
 
     coalesce(x.n_months, 0)                                           as window_months_with_txn,
+    coalesce(x.n_months, 0) < wn.window_months                        as is_thin_file,
     x.income_total / nullif(x.n_months, 0)                            as avg_monthly_income,
+    d.unemployment_rate                                               as district_unemployment_rate,
+    d.avg_salary                                                      as district_avg_salary,
 
-    coalesce(x.s01_negative_balance_count, 0)                         as s01_negative_balance_count,
-    coalesce(x.s02_sanction_interest_count, 0)                        as s02_sanction_interest_count,
+    coalesce(x.s01_negative_txn, 0)                                   as s01_negative_txn,
+    coalesce(x.s02_sanction_interest, 0)                              as s02_sanction_interest,
     x.s03_min_balance,
     m.s04_balance_cv,
-    x.n_income_months::numeric / nullif(x.n_months, 0)                as s05_income_month_ratio,
-    l.payments / nullif(x.income_total / nullif(x.n_months, 0), 0)    as s06_payment_to_income,
-    coalesce(x.cash_withdrawal_total, 0) / nullif(x.outflow_total, 0) as s07_cash_withdrawal_ratio,
+    x.n_income_months::numeric / nullif(x.n_months, 0)                as s05_income_regularity,
+    l.payments / nullif(x.income_total / nullif(x.n_months, 0), 0)    as s06_payment_burden,
+    coalesce(x.cash_withdrawal_total, 0) / nullif(x.outflow_total, 0) as s07_cash_ratio,
     m.s08_balance_slope,
     (l.loan_date - a.account_open_date)                               as s09_account_age_days,
-    coalesce(o.standing_order_total, 0)
-        / nullif(x.income_total / nullif(x.n_months, 0), 0)           as s10_standing_order_to_income,
-    case
-        when extract(year from l.loan_date) <= 1995
-        then coalesce(d.unemployment_rate_1995, d.unemployment_rate_1996)
-        else d.unemployment_rate_1996
-    end                                                               as s11_district_unemployment,
-    case when c.loan_id is not null then 1 else 0 end                 as s12_has_card,
-    coalesce(c.card_type_before_loan, 'none')                         as card_type_before_loan
+    coalesce(x.fixed_obligation_total, 0) / nullif(x.income_total, 0) as s10_fixed_obligation_ratio,
+    d.unemployment_rate * d.all_district_avg_salary
+        / nullif(d.avg_salary, 0)                                     as s11_district_stress,
+    coalesce(c.card_type, 'none')                                     as s12_card_type
 
 from loans l
 cross join windows wn
 left join txn_agg x        on x.loan_id = l.loan_id and x.window_months = wn.window_months
 left join month_stats m    on m.loan_id = l.loan_id and m.window_months = wn.window_months
-left join {{ ref('input_accounts') }}  a on a.account_id = l.account_id
-left join {{ ref('input_districts') }} d on d.district_id = a.district_id
-left join orders o         on o.account_id = l.account_id
+left join {{ ref('input_accounts') }} a on a.account_id = l.account_id
+left join districts d
+  on  d.district_id = a.district_id
+  and l.loan_date between d.valid_from and d.valid_to
 left join cards c          on c.loan_id = l.loan_id

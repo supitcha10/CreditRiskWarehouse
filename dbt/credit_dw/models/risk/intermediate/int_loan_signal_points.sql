@@ -14,18 +14,20 @@ long_values as (
     from v
     cross join lateral (
         values
-            ('S01', v.s01_negative_balance_count::numeric),
-            ('S02', v.s02_sanction_interest_count::numeric),
+            ('S01', v.s01_negative_txn::numeric),
+            ('S02', v.s02_sanction_interest::numeric),
             ('S03', v.s03_min_balance::numeric),
             ('S04', v.s04_balance_cv::numeric),
-            ('S05', v.s05_income_month_ratio::numeric),
-            ('S06', v.s06_payment_to_income::numeric),
-            ('S07', v.s07_cash_withdrawal_ratio::numeric),
+            ('S05', v.s05_income_regularity::numeric),
+            ('S06', v.s06_payment_burden::numeric),
+            ('S07', v.s07_cash_ratio::numeric),
             ('S08', v.s08_balance_slope::numeric),
             ('S09', v.s09_account_age_days::numeric),
-            ('S10', v.s10_standing_order_to_income::numeric),
-            ('S11', v.s11_district_unemployment::numeric),
-            ('S12', v.s12_has_card::numeric)
+            ('S10', v.s10_fixed_obligation_ratio::numeric),
+            ('S11', v.s11_district_stress::numeric),
+            -- S12 ให้แต้มตามลำดับประเภทบัตร: none = 0, junior = 1, classic = 2, gold = 3
+            ('S12', case v.s12_card_type when 'none' then 0 when 'junior' then 1
+                                         when 'classic' then 2 when 'gold' then 3 end::numeric)
     ) as s(signal_code, signal_value)
 ),
 

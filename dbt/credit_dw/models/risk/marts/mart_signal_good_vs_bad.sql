@@ -14,6 +14,7 @@ with p as (
 f as (
     select loan_id, is_bad
     from {{ ref('fct_loan_signals') }}
+    where is_main_window
 )
 
 select

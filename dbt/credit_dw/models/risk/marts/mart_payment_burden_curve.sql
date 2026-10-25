@@ -6,8 +6,9 @@
 -#}
 
 with f as (
-    select loan_id, is_bad, amount, s06_payment_to_income as s06
+    select loan_id, is_bad, amount, s06_payment_burden as s06
     from {{ ref('fct_loan_signals') }}
+    where is_main_window
 ),
 
 banded as (

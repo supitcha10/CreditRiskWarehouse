@@ -8,7 +8,7 @@
 -#}
 
 with s as (
-    select * from {{ ref('int_loan_window_scores') }}
+    select * from {{ ref('fct_loan_signals') }}
 ),
 
 ranked as (

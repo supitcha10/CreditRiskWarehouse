@@ -6,7 +6,7 @@
 -#}
 
 with f as (
-    select * from {{ ref('fct_loan_signals') }}
+    select * from {{ ref('fct_loan_signals') }} where is_main_window
 ),
 
 periods as (
