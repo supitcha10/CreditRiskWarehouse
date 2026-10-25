@@ -20,16 +20,17 @@
 
 ## `staging.int_account_risk_tier`
 
-risk tier ของแต่ละบัญชี ณ เดือน var('run_month') — กฎชั่วคราวจนกว่าคนที่ 4 ส่งกฎจริง · ป้อนให้ snap_account_risk_tier  
+risk tier ของแต่ละบัญชี ณ เดือน var('run_month') ตามกฎของคนที่ 4 (Notion: Risk Tier) · ป้อนให้ snap_account_risk_tier  
 *view · 4,424 แถว*
 
 | คอลัมน์ | ชนิด | คำอธิบาย |
 |---|---|---|
 | `account_id` | integer |  |
-| `risk_tier` | text | Red = ดอกเบี้ยปรับหรือยอดติดลบ · Amber = มีสินเชื่อและยอดต่ำสุดต่ำกว่าค่างวด · Green = อื่น ๆ |
-| `tier_reason` | text |  |
-| `min_balance` | numeric |  |
 | `as_of_month` | date | เดือนที่ประเมิน (= run_month) |
+| `risk_tier` | text | Red = ยอดติดลบหรือดอกเบี้ยปรับ · Amber = เคยแดงใน 2 เดือนก่อน / ยอดต่ำสุด < 5,000 / ยอดลดติดกัน 2 เดือนและต่ำสุด < 10,000 · Green = อื่น ๆ |
+| `tier_reason` | text |  |
+| `min_balance` | numeric | ยอดต่ำสุดของเดือน |
+| `closing_balance` | numeric | ยอดสิ้นเดือน = balance ของรายการสุดท้าย (วันล่าสุด แล้ว trans_id มากสุด) |
 
 ## `staging.stg_account`
 
@@ -321,10 +322,11 @@ Junk dimension: type × operation × k_symbol ที่มีจริง พร
 | คอลัมน์ | ชนิด | คำอธิบาย |
 |---|---|---|
 | `account_id` | integer |  |
+| `as_of_month` | date |  |
 | `risk_tier` | text |  |
 | `tier_reason` | text |  |
 | `min_balance` | numeric |  |
-| `as_of_month` | date |  |
+| `closing_balance` | numeric |  |
 | `dbt_scd_id` | text |  |
 | `dbt_updated_at` | timestamp without time zone |  |
 | `dbt_valid_from` | timestamp without time zone |  |
