@@ -1,75 +1,146 @@
-# Credit Risk Signal Analytics Warehouse
+# 🏦 Berka Credit Risk Data Warehouse Platform
 
-Data Warehouse สำหรับระบบเตือนภัยสินเชื่อ บน **Berka Dataset** (ธนาคารเช็ก 1993–1998)
-Stack: Docker Compose · PostgreSQL 16 · dbt · Apache Airflow (+ Cosmos) · Metabase · แบบ **ELT** (`raw` → `staging` → `core` → `mart`)
+An end-to-end Data Platform & ETL Infrastructure designed for the Berka Banking Dataset. Built with Docker, Apache Airflow, PostgreSQL, dbt Core, and Metabase to support credit risk modeling, business intelligence, and transactional analytics.
 
-## สถานะ
+---
 
-| ส่วน | เจ้าของ | สถานะ |
-|---|---|---|
-| Docker stack · raw loader · Airflow DAGs | คนที่ 1 | ⏳ |
-| **Staging · Dimensions · Bridge · SCD2 · Risk tier snapshot** | **คนที่ 2** | ✅ `dbt build` ผ่าน 110/110 บนข้อมูลจริง |
-| Facts · CUBE · KPI layer · Tests | คนที่ 3 | ⏳ |
-| Signals · Scorecard · Watchlist · Dashboards | คนที่ 4 | ⏳ |
-
-## โครงสร้าง (ตรงกับหัวข้อ 10 ใน Notion — [n] = คนที่รับผิดชอบ)
+## 🏗️ System Architecture & Stack
 
 ```
-credit-risk-dw/
-├── docker-compose.yaml · dockerfile.airflow · .env.example   # [1] (ยังไม่มี)
-├── sql/init/                 # [1] สร้าง DB credit_dw + schema raw/staging/core/mart
-├── raw_data/                 # Berka CSV (ไม่ commit — .gitignore)
-├── dags/                     # [1] berka_full_load · berka_time_machine · utils/load_raw.py
-├── dbt_root/profiles.yml     # [1] ต่อ Postgres (override ด้วย env DBT_HOST/DBT_PORT/...)
-├── dbt/credit_dw/
-│   ├── dbt_project.yml
-│   ├── macros/               # [2] parse_yymmdd · decode_birth_number · surrogate_key · generate_schema_name
-│   ├── seeds/                # [2] czech_code_map · [3] metric_definition · [4] scorecard_weights
-│   ├── snapshots/            # [2] snap_account_risk_tier
-│   ├── models/
-│   │   ├── sources.yml       # [2] raw.*
-│   │   ├── staging/          # [2] stg_* 8 ตัว                    → schema staging
-│   │   ├── intermediate/     # [2][3] int_account_risk_tier (ชั่วคราว)
-│   │   └── marts/
-│   │       ├── dims/         # [2] dim_* · bridge_account_client   → schema core
-│   │       ├── facts/        # [3]
-│   │       ├── aggregates/   # [3]
-│   │       └── signals/      # [4]
-│   └── tests/                # [3] singular tests
-├── metabase/                 # [4]
-├── scripts/                  # DEV ONLY: dev_load_raw.py · gen_data_dictionary.py
-└── docs/
-    ├── erd/                  # [2] .mmd + .png
-    ├── data_dictionary.md    # [2]
-    ├── data_profile.md       # [2]
-    └── findings_q1_q7.md     # [4]
+                                  [ Berka Raw CSV Files ]
+                                             │
+                                             ▼
+                              ┌──────────────────────────────┐
+                              │     Python Raw Loader        │
+                              │ (Idempotent DROP CASCADE)    │
+                              └──────────────┬───────────────┘
+                                             │
+                                             ▼
+                              ┌──────────────────────────────┐
+                              │  PostgreSQL 16 (raw schema)  │
+                              └──────────────┬───────────────┘
+                                             │
+                                             ▼
+┌──────────────────┐          ┌──────────────────────────────┐          ┌──────────────────┐
+│  Apache Airflow  ├─────────►│     dbt Transformation       ├─────────►│   Metabase BI    │
+│    (2.10.2)      │ Orchestr │ (Staging, Core Star-Schema)  │ BI View  │   (Port 3000)    │
+└──────────────────┘          └──────────────┬───────────────┘          └──────────────────┘
+                                             │
+                                             ▼
+                              ┌──────────────────────────────┐
+                              │       dbt Docs / Lineage     │
+                              │      (Catalog & DAG)         │
+                              └──────────────────────────────┘
 ```
 
-## วิธีรัน (ส่วนของคนที่ 2)
+### Tech Stack
+- **Orchestration**: Apache Airflow `2.10.2`
+- **Database Engine**: PostgreSQL `16` (`credit_dw`)
+- **Transformation Layer**: dbt Core `1.13.0-b1` with `dbt-postgres` adapter
+- **Business Intelligence**: Metabase `v0.4x/3000`
+- **Containerization**: Docker & Docker Compose
+
+---
+
+## 📊 Data Verification & Pipeline Metrics
+
+The pipeline automatically processes 8 core banking tables. Upon running `berka_full_load`, the following core dimension and staging tables are populated and validated:
+
+| Schema & Table | Record Count | Description |
+| :--- | :--- | :--- |
+| `staging.stg_trans` | **1,056,320** | Cleaned and parsed historical transactions |
+| `core.dim_client` | **5,369** | Demographic & client demographic profiles |
+| `core.dim_account` | **4,500** | Account-level attributes and frequencies |
+| `core.dim_card` | **893** | Issued credit card details |
+
+---
+
+## 🚀 Getting Started & Usage Guide
+
+### 1. Prerequisites
+- [Docker Desktop](https://www.docker.com/products/docker-desktop/) installed and running
+- Git
+- Python 3.9+ (for running local dbt docs server)
+
+---
+
+### 2. Infrastructure Launch
+Clone the repository and bring up the containerized environment:
 
 ```bash
-# 1) โหลดข้อมูลดิบเข้า raw (ชั่วคราว จนกว่า DAG ของคนที่ 1 จะพร้อม)
-python scripts/dev_load_raw.py raw_data/
+# Clone the repository
+git clone <your-repository-url>
+cd DW_Projects
 
-# 2) สร้างทุกอย่าง + รัน test
-export DBT_PROFILES_DIR=$PWD/dbt_root
-cd dbt/credit_dw
-dbt seed
-dbt build                 # seed → staging → snapshot → dims + tests
-
-# 3) Time Machine: risk tier ทีละเดือน (ต้องเรียงเดือน)
-dbt snapshot --select snap_account_risk_tier --vars "{'run_month': '1997-01-01'}"
-dbt run      --select dim_account_risk_tier
+# Spin up all Docker services (Postgres, Airflow, Metabase)
+docker compose up -d
 ```
 
-## สิ่งที่ทีมต้องรู้ (สัญญากับคนที่ 3 และ 4)
+Verify that all containers are healthy (`docker compose ps`).
 
-- **Surrogate key** = `{{ surrogate_key(['natural_key']) }}` (md5) — fact ต้องใช้ macro นี้ให้ key ตรงกับ dim เช่น `surrogate_key(['account_id'])`
-  - `dim_trans_type`: `surrogate_key(['type_code', 'operation_code', 'k_symbol_code'])`
-  - บัญชีที่ไม่มีบัตร: `surrogate_key(['-1'])` (แถว `card_type = 'none'` ใน `dim_card`)
-- **`dim_district` เป็น SCD2** — join แบบ point-in-time:
-  `on d.district_id = a.district_id and l.loan_date between d.valid_from and d.valid_to`
-- **`date_sk`** = `to_char(date, 'YYYYMMDD')::int`
-- **balance:** ในวันเดียวกัน `trans_id` ไม่เรียงตามเวลา — อ่าน `docs/data_profile.md` ข้อ 6 ก่อนคิดยอดสิ้นเดือน
-- **flag ของ `dim_trans_type`:** `is_income` ไม่รวมดอกเบี้ยธนาคาร · `is_cash_withdrawal` เฉพาะลูกค้าถอนเอง (ไม่รวมค่าธรรมเนียม)
-- **กฎ risk tier ตอนนี้เป็นกฎชั่วคราว** (`int_account_risk_tier`) — รอคนที่ 4 ส่งกฎจริง และรอ `fct_account_month` ของคนที่ 3
+---
+
+### 3. Running the Data Pipeline (Airflow)
+1. Access Airflow UI at **`http://localhost:8080`**
+2. Credentials:
+   - **Username**: `airflow`
+   - **Password**: `airflow`
+3. Locate the DAG named **`berka_full_load`**.
+4. Unpause the DAG and click **Trigger DAG** to run full ingestion, transformation, and DQ tests.
+
+---
+
+### 4. Database Verification
+To inspect record counts and data integrity via SQL:
+
+```bash
+docker compose exec postgres psql -U dw_user -d credit_dw -c "
+SELECT 'staging.stg_trans' as table_name, COUNT(*) FROM staging.stg_trans
+UNION ALL
+SELECT 'core.dim_account', COUNT(*) FROM core.dim_account
+UNION ALL
+SELECT 'core.dim_client', COUNT(*) FROM core.dim_client
+UNION ALL
+SELECT 'core.dim_card', COUNT(*) FROM core.dim_card;
+"
+```
+
+---
+
+### 5. Data Governance & Lineage (dbt Docs)
+Generate and inspect data dictionary and dependency lineage graphs:
+
+1. **Generate Documentation Catalog** (inside container):
+   ```bash
+   docker compose exec airflow-webserver dbt docs generate --project-dir /opt/airflow/dbt/credit_dw --profiles-dir /opt/airflow/dbt_root
+   ```
+
+2. **Host Local Web Server** (from your Host Machine terminal):
+   ```powershell
+   cd dbt/credit_dw/target
+   python -m http.server 8081
+   ```
+
+3. Open your browser and navigate to: **`http://localhost:8081`**
+
+---
+
+### 6. Business Intelligence Setup (Metabase)
+1. Open Metabase UI at **`http://localhost:3000`**
+2. Connect to the database using these settings:
+   - **Database Type**: PostgreSQL
+   - **Host**: `postgres` (or `localhost` if connecting externally)
+   - **Port**: `5432`
+   - **Database Name**: `credit_dw`
+   - **Username**: `dw_user`
+   - **Password**: `dw_pass`
+3. Explore `staging` and `core` schemas to build interactive credit risk and customer dashboards.
+
+---
+
+## 🛠️ Technical Notes
+
+- **Rerun idempotency**: `load_raw.py` issues `DROP TABLE IF EXISTS ... CASCADE` before each reload, so reruns don't fail on dependent dbt views.
+- **Raw contract** (shared with dbt): tables `raw.account`, `raw.client`, ..., `raw."order"`; all columns `text`, lowercase header names (`a1`–`a16` for district), plus `_batch_id`, `_source_file`, `_loaded_at`.
+- **Defaults**: DB `credit_dw`, user `dw_user` / `dw_pass` (same as `dbt_root/profiles.yml`).
+- **raw_data/** CSVs are not committed (download from Kaggle); `target/`, `logs/`, `__pycache__/` are git-ignored.
