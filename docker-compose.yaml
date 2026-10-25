@@ -4,11 +4,11 @@ x-airflow-common: &airflow-common
   environment:
     &airflow-common-env
     AIRFLOW__CORE__EXECUTOR: LocalExecutor
-    AIRFLOW__CORE__SQL_ALCHEMY_CONN: postgresql+psycopg2://dw_user:dw_pass@postgres:5432/credit_dw
+    # metadata ของ Airflow แยกไว้ใน DB "airflow" (สร้างโดย sql/init/00_create_airflow_db.sql) ไม่ปนกับ credit_dw
+    AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://dw_user:dw_pass@postgres:5432/airflow
     AIRFLOW__CORE__FERNET_KEY: ''
     AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: 'true'
     AIRFLOW__CORE__LOAD_EXAMPLES: 'false'
-    _PIP_ADDITIONAL_REQUIREMENTS: 'psycopg2-binary pandas dbt-postgres'
   volumes:
     - ./dags:/opt/airflow/dags
     - ./logs:/opt/airflow/logs

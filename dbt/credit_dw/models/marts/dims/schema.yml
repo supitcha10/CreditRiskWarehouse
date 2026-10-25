@@ -30,7 +30,7 @@ models:
       - name: region_sk
         data_tests:
           - not_null
-          - relationships: {to: ref('dim_region'), field: region_sk}
+          - relationships: {arguments: {to: ref('dim_region'), field: region_sk}}
       - name: unemployment_rate
         data_tests: [not_null]
       - name: is_imputed
@@ -45,7 +45,7 @@ models:
         data_tests: [unique, not_null]
       - name: open_date_sk
         data_tests:
-          - relationships: {to: ref('dim_date'), field: date_sk}
+          - relationships: {arguments: {to: ref('dim_date'), field: date_sk}}
 
   - name: dim_client
     description: "5,369 ลูกค้า"
@@ -56,7 +56,7 @@ models:
         data_tests: [unique, not_null]
       - name: gender
         data_tests:
-          - accepted_values: {values: ['M', 'F']}
+          - accepted_values: {arguments: {values: ['M', 'F']}}
 
   - name: bridge_account_client
     description: "M:N บัญชี ↔ ลูกค้า (5,369 แถว) · weight รวมต่อบัญชี = 1"
@@ -64,14 +64,14 @@ models:
       - name: account_sk
         data_tests:
           - not_null
-          - relationships: {to: ref('dim_account'), field: account_sk}
+          - relationships: {arguments: {to: ref('dim_account'), field: account_sk}}
       - name: client_sk
         data_tests:
           - not_null
-          - relationships: {to: ref('dim_client'), field: client_sk}
+          - relationships: {arguments: {to: ref('dim_client'), field: client_sk}}
       - name: role
         data_tests:
-          - accepted_values: {values: ['OWNER', 'DISPONENT']}
+          - accepted_values: {arguments: {values: ['OWNER', 'DISPONENT']}}
 
   - name: dim_card
     description: "892 บัตร + 1 แถว 'none' (ไม่มีบัตร)"
@@ -80,14 +80,14 @@ models:
         data_tests: [unique, not_null]
       - name: card_type
         data_tests:
-          - accepted_values: {values: ['junior', 'classic', 'gold', 'none']}
+          - accepted_values: {arguments: {values: ['junior', 'classic', 'gold', 'none']}}
       - name: account_sk
         data_tests:
           - unique
-          - relationships: {to: ref('dim_account'), field: account_sk}
+          - relationships: {arguments: {to: ref('dim_account'), field: account_sk}}
       - name: issued_date_sk
         data_tests:
-          - relationships: {to: ref('dim_date'), field: date_sk}
+          - relationships: {arguments: {to: ref('dim_date'), field: date_sk}}
 
   - name: dim_trans_type
     description: "Junk dimension: type × operation × k_symbol ที่มีจริง พร้อม flag สำหรับสัญญาณ"
@@ -104,7 +104,7 @@ models:
         data_tests: [unique, not_null]
       - name: account_sk
         data_tests:
-          - relationships: {to: ref('dim_account'), field: account_sk}
+          - relationships: {arguments: {to: ref('dim_account'), field: account_sk}}
       - name: risk_tier
         data_tests:
-          - accepted_values: {values: ['Green', 'Amber', 'Red']}
+          - accepted_values: {arguments: {values: ['Green', 'Amber', 'Red']}}

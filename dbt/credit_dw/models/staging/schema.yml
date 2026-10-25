@@ -10,10 +10,10 @@ models:
       - name: district_id
         data_tests:
           - not_null
-          - relationships: {to: ref('stg_district'), field: district_id}
+          - relationships: {arguments: {to: ref('stg_district'), field: district_id}}
       - name: frequency_code
         data_tests:
-          - accepted_values: {values: ['POPLATEK MESICNE', 'POPLATEK TYDNE', 'POPLATEK PO OBRATU']}
+          - accepted_values: {arguments: {values: ['POPLATEK MESICNE', 'POPLATEK TYDNE', 'POPLATEK PO OBRATU']}}
       - name: statement_frequency
         description: "frequency ที่แปลเป็นอังกฤษแล้ว"
         data_tests: [not_null]
@@ -27,12 +27,12 @@ models:
         data_tests: [unique, not_null]
       - name: gender
         data_tests:
-          - accepted_values: {values: ['M', 'F']}
+          - accepted_values: {arguments: {values: ['M', 'F']}}
       - name: birth_date
         data_tests: [not_null]
       - name: district_id
         data_tests:
-          - relationships: {to: ref('stg_district'), field: district_id}
+          - relationships: {arguments: {to: ref('stg_district'), field: district_id}}
 
   - name: stg_disp
     description: "สิทธิ์ลูกค้าบนบัญชี — ทุกบัญชีมี OWNER 1 คน และ DISPONENT ได้อีก 0–1 คน"
@@ -41,13 +41,13 @@ models:
         data_tests: [unique, not_null]
       - name: client_id
         data_tests:
-          - relationships: {to: ref('stg_client'), field: client_id}
+          - relationships: {arguments: {to: ref('stg_client'), field: client_id}}
       - name: account_id
         data_tests:
-          - relationships: {to: ref('stg_account'), field: account_id}
+          - relationships: {arguments: {to: ref('stg_account'), field: account_id}}
       - name: disp_type
         data_tests:
-          - accepted_values: {values: ['OWNER', 'DISPONENT']}
+          - accepted_values: {arguments: {values: ['OWNER', 'DISPONENT']}}
 
   - name: stg_card
     description: "บัตร — 892 ใบ · ออกให้ OWNER เท่านั้น · 1 บัญชีมีบัตรได้ไม่เกิน 1 ใบ"
@@ -57,10 +57,10 @@ models:
       - name: disp_id
         data_tests:
           - unique
-          - relationships: {to: ref('stg_disp'), field: disp_id}
+          - relationships: {arguments: {to: ref('stg_disp'), field: disp_id}}
       - name: card_type
         data_tests:
-          - accepted_values: {values: ['junior', 'classic', 'gold']}
+          - accepted_values: {arguments: {values: ['junior', 'classic', 'gold']}}
       - name: issued_date
         data_tests: [not_null]
 
@@ -72,12 +72,12 @@ models:
       - name: account_id
         data_tests:
           - unique
-          - relationships: {to: ref('stg_account'), field: account_id}
+          - relationships: {arguments: {to: ref('stg_account'), field: account_id}}
       - name: loan_date
         data_tests: [not_null]
       - name: status
         data_tests:
-          - accepted_values: {values: ['A', 'B', 'C', 'D']}
+          - accepted_values: {arguments: {values: ['A', 'B', 'C', 'D']}}
       - name: monthly_payment
         data_tests: [not_null]
 
@@ -88,7 +88,7 @@ models:
         data_tests: [unique, not_null]
       - name: account_id
         data_tests:
-          - relationships: {to: ref('stg_account'), field: account_id}
+          - relationships: {arguments: {to: ref('stg_account'), field: account_id}}
       - name: k_symbol
         description: "ต้องแปลได้ทุกแถวที่มีรหัส"
         data_tests:
@@ -103,12 +103,12 @@ models:
       - name: account_id
         data_tests:
           - not_null
-          - relationships: {to: ref('stg_account'), field: account_id}
+          - relationships: {arguments: {to: ref('stg_account'), field: account_id}}
       - name: trans_date
         data_tests: [not_null]
       - name: type_code
         data_tests:
-          - accepted_values: {values: ['PRIJEM', 'VYDAJ', 'VYBER']}
+          - accepted_values: {arguments: {values: ['PRIJEM', 'VYDAJ', 'VYBER']}}
       - name: trans_type
         data_tests: [not_null]
       - name: operation

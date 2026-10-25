@@ -36,7 +36,7 @@ An end-to-end Data Platform & ETL Infrastructure designed for the Berka Banking 
 ### Tech Stack
 - **Orchestration**: Apache Airflow `2.10.2`
 - **Database Engine**: PostgreSQL `16` (`credit_dw`)
-- **Transformation Layer**: dbt Core `1.13.0-b1` with `dbt-postgres` adapter
+- **Transformation Layer**: dbt Core `1.12.6` with `dbt-postgres` `1.11.0` (pinned in `Dockerfile`, isolated venv)
 - **Business Intelligence**: Metabase `v0.4x/3000`
 - **Containerization**: Docker & Docker Compose
 
@@ -69,14 +69,18 @@ Clone the repository and bring up the containerized environment:
 
 ```bash
 # Clone the repository
-git clone <your-repository-url>
-cd DW_Projects
+git clone https://github.com/noranora-88/CreditRiskWarehouse.git
+cd CreditRiskWarehouse
 
-# Spin up all Docker services (Postgres, Airflow, Metabase)
-docker compose up -d
+# Put the 8 Berka CSVs (account, card, client, disp, district, loan, order, trans) into raw_data/
+
+# Build the Airflow image (with dbt) and spin up all services (Postgres, Airflow, Metabase)
+docker compose up -d --build
 ```
 
 Verify that all containers are healthy (`docker compose ps`).
+
+> **Upgrading from an older checkout?** The Airflow metadata DB moved from `credit_dw` to its own `airflow` database, which Postgres only creates on a fresh volume. Run `docker compose down -v` once (this wipes the Postgres volume; just re-run `berka_full_load` afterwards), then `docker compose up -d --build`.
 
 ---
 
@@ -142,5 +146,5 @@ Generate and inspect data dictionary and dependency lineage graphs:
 
 - **Rerun idempotency**: `load_raw.py` issues `DROP TABLE IF EXISTS ... CASCADE` before each reload, so reruns don't fail on dependent dbt views.
 - **Raw contract** (shared with dbt): tables `raw.account`, `raw.client`, ..., `raw."order"`; all columns `text`, lowercase header names (`a1`–`a16` for district), plus `_batch_id`, `_source_file`, `_loaded_at`.
-- **Defaults**: DB `credit_dw`, user `dw_user` / `dw_pass` (same as `dbt_root/profiles.yml`).
+- **Defaults**: DB `credit_dw`, user `dw_user` / `dw_pass` (same as `dbt_root/profiles.yml`). Airflow metadata lives in a separate `airflow` database on the same server.
 - **raw_data/** CSVs are not committed (download from Kaggle); `target/`, `logs/`, `__pycache__/` are git-ignored.
