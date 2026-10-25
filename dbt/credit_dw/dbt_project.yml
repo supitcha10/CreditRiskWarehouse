@@ -15,6 +15,12 @@ clean-targets: ['target', 'dbt_packages']
 vars:
   # เดือนที่ Time Machine กำลังรัน (Airflow ส่งมาเป็น {{ ds }}) — default = เดือนสุดท้ายของข้อมูล
   run_month: '1998-12-01'
+  # ---- Risk Analytics ----
+  signal_window_months: 6
+  signal_windows: [3, 6, 12]
+  train_end_year: 1996
+  watchlist_status: ["C"]
+  watchlist_grades: ["D", "E"]
 
 seeds:
   credit_dw:
@@ -29,6 +35,18 @@ seeds:
         is_cash_withdrawal: boolean
         is_penalty: boolean
         is_loan_payment: boolean
+    # ----Risk Analytics ----
+    scorecard_weights:
+      +tags: ["risk_analytics"]
+      +column_types:
+        rule_order: integer
+        threshold: numeric
+        points: integer
+    risk_grade_bands:
+      +tags: ["risk_analytics"]
+      +column_types:
+        min_score: integer
+        max_score: integer
 
 models:
   credit_dw:
@@ -43,4 +61,16 @@ models:
     marts:
       dims:
         +schema: core
+        +materialized: table
+    # ---- Risk Analytics ----
+    risk:
+      +tags: ["risk_analytics"]
+      inputs:
+        +schema: staging
+        +materialized: view
+      intermediate:
+        +schema: staging
+        +materialized: table
+      marts:
+        +schema: mart
         +materialized: table

@@ -1,0 +1,143 @@
+version: 2
+
+# [คนที่ 4] คำอธิบายโมเดล + generic tests
+
+models:
+  - name: input_loans
+    description: "INPUT สินเชื่อ (จาก stg_loan)"
+    columns:
+      - name: loan_id
+        data_tests: [unique, not_null]
+      - name: loan_date
+        data_tests: [not_null]
+      - name: status
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["A", "B", "C", "D"]
+
+  - name: input_transactions
+    description: "INPUT รายการเงินเข้าออก (จาก stg_trans)"
+    columns:
+      - name: trans_id
+        data_tests: [unique, not_null]
+      - name: txn_date
+        data_tests: [not_null]
+
+  - name: input_accounts
+    description: "INPUT บัญชี (จาก dim_account)"
+    columns:
+      - name: account_id
+        data_tests: [unique, not_null]
+
+  - name: input_districts
+    description: "INPUT เขต × เวอร์ชัน SCD2 (จาก dim_district)"
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: ["district_id", "stat_year"]
+
+  - name: input_owner_cards
+    description: "INPUT บัตรของเจ้าของบัญชี (จาก dim_card)"
+    columns:
+      - name: card_id
+        data_tests: [unique, not_null]
+
+  - name: int_loan_signal_values
+    description: "ค่าดิบของสัญญาณ S01–S12 ต่อสินเชื่อ × หน้าต่าง (3/6/12 เดือนก่อนวันกู้)"
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: ["loan_id", "window_months"]
+    columns:
+      - name: loan_id
+        data_tests: [not_null]
+      - name: s11_district_stress
+        description: "ต้องมีค่าทุกแถว = join SCD2 ของ dim_district เจอเวอร์ชันตามวันกู้"
+        data_tests: [not_null]
+      - name: s12_card_type
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["none", "junior", "classic", "gold"]
+
+  - name: int_loan_signal_points
+    description: "แต้มของแต่ละสัญญาณต่อสินเชื่อ × หน้าต่าง (รูปแบบยาว) ใช้อธิบายที่มาของคะแนน"
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: ["window_months", "loan_id", "signal_code"]
+    columns:
+      - name: points
+        data_tests: [not_null]
+
+  - name: fct_loan_signals
+    description: "สัญญาณ + แต้ม + risk_score + risk_grade ต่อสินเชื่อ × หน้าต่าง (682 × 3 แถว ตาม ERD)"
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: ["loan_id", "window_months"]
+    columns:
+      - name: loan_id
+        data_tests: [not_null]
+      - name: is_main_window
+        description: "true = หน้าต่างที่ใช้ตัดเกรดจริง (var signal_window_months) · mart อื่นกรองด้วยคอลัมน์นี้"
+      - name: risk_score
+        description: "ผลรวมแต้ม S01–S12 (ห้ามเปลี่ยนชื่อ คนที่ 3 ใช้)"
+        data_tests: [not_null]
+      - name: risk_grade
+        description: "A–E ตาม seeds/risk_grade_bands.csv (ห้ามเปลี่ยนชื่อ คนที่ 3 ใช้)"
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ["A", "B", "C", "D", "E"]
+
+  - name: mart_backtest_grade
+    description: "หนี้เสียจริงรายเกรด แยกช่วง all / train / test"
+
+  - name: mart_backtest_summary
+    description: "capture@20% (R006) และ lift (R007) แยกช่วง all / train / test"
+
+  - name: mart_watchlist
+    description: "Q7: สินเชื่อสถานะ C ที่ได้เกรด D–E พร้อม 3 เหตุผลหลัก + วงเงิน + ยอดคงค้าง"
+    columns:
+      - name: loan_id
+        data_tests: [unique, not_null]
+      - name: status
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["C"]
+      - name: reason_1
+        description: "สัญญาณที่ให้แต้มมากที่สุด"
+        data_tests: [not_null]
+      - name: outstanding_amount
+        description: "ยอดคงค้าง ณ วันสุดท้ายของข้อมูล (มูลค่าคงค้างรวมของ Q7 = sum คอลัมน์นี้)"
+        data_tests: [not_null]
+
+  - name: mart_window_comparison
+    description: "Q5: capture rate / lift ของหน้าต่าง 3 / 6 / 12 เดือน"
+    columns:
+      - name: window_months
+        data_tests: [unique, not_null]
+
+  - name: mart_signal_good_vs_bad
+    description: "Q1: การกระจายของแต่ละสัญญาณ กลุ่มดี (A/C) vs กลุ่มมีปัญหา (B/D)"
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: ["signal_code", "loan_group"]
+
+  - name: mart_payment_burden_curve
+    description: "Q6: อัตราหนี้เสียตามช่วงภาระผ่อน S06"
+    columns:
+      - name: band_order
+        data_tests: [unique, not_null]
+
+  - name: agg_district_risk
+    description: "Q2: อัตราว่างงาน / รายได้ vs อัตราหนี้เสีย — roll-up district → region (grain = district / region)"
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: ["grain", "region", "district_id"]
