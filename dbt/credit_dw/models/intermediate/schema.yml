@@ -1,13 +1,24 @@
 version: 2
 models:
   - name: int_account_risk_tier
-    description: "risk tier ของแต่ละบัญชี ณ เดือน var('run_month') — กฎชั่วคราวจนกว่าคนที่ 4 ส่งกฎจริง · ป้อนให้ snap_account_risk_tier"
+    description: "risk tier ของแต่ละบัญชี ณ เดือน var('run_month') ตามกฎของคนที่ 4 (Notion: Risk Tier) · ป้อนให้ snap_account_risk_tier"
     columns:
       - name: account_id
         data_tests: [unique, not_null]
-      - name: risk_tier
-        description: "Red = ดอกเบี้ยปรับหรือยอดติดลบ · Amber = มีสินเชื่อและยอดต่ำสุดต่ำกว่าค่างวด · Green = อื่น ๆ"
-        data_tests:
-          - accepted_values: {values: ['Green', 'Amber', 'Red']}
       - name: as_of_month
         description: "เดือนที่ประเมิน (= run_month)"
+        data_tests: [not_null]
+      - name: risk_tier
+        description: "Red = ยอดติดลบหรือดอกเบี้ยปรับ · Amber = เคยแดงใน 2 เดือนก่อน / ยอดต่ำสุด < 5,000 / ยอดลดติดกัน 2 เดือนและต่ำสุด < 10,000 · Green = อื่น ๆ"
+        data_tests:
+          - not_null
+          - accepted_values: {values: ['Green', 'Amber', 'Red']}
+      - name: tier_reason
+        data_tests:
+          - not_null
+          - accepted_values:
+              values: ['negative_balance', 'sanction_interest', 'recent_red', 'low_min_balance', 'declining_low_balance', 'ok']
+      - name: min_balance
+        description: "ยอดต่ำสุดของเดือน"
+      - name: closing_balance
+        description: "ยอดสิ้นเดือน = balance ของรายการสุดท้าย (วันล่าสุด แล้ว trans_id มากสุด)"
