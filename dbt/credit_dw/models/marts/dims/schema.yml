@@ -3,7 +3,7 @@ version: 2
 # Dimensions (schema core) — surrogate key ทุกตัวสร้างด้วย macro surrogate_key() → md5 ของ natural key
 models:
   - name: dim_date
-    description: "1 แถวต่อวัน 1993-01-01 → 1998-12-31 (2,191 แถว) · role-playing"
+    description: "1 แถวต่อวัน เริ่ม 1993-01-01 ถึงวันที่มากกว่าระหว่าง 1998-12-31 กับ scheduled maturity สูงสุดจาก stg_loan · role-playing"
     columns:
       - name: date_sk
         description: "YYYYMMDD (int)"

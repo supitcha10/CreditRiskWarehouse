@@ -1,0 +1,121 @@
+version: 2
+
+models:
+  - name: fct_transaction
+    description: >-
+      One row per Berka transaction (trans_id), in core. Initial/full-refresh
+      loads history through run_month; incremental runs atomically replace the
+      selected month. Source staging must contain that complete month. Replay
+      historical months in order, and rebuild downstream snapshots after a
+      historical correction. Use full-refresh in a separate target to rewind.
+      signed_amount is additive; balance_after must not be summed over time.
+      Natural keys and Czech codes are retained for risk input compatibility.
+    columns:
+      - name: trans_id
+        description: Natural transaction identifier and incremental unique key.
+        data_tests: [not_null, unique]
+      - name: account_sk
+        data_tests:
+          - not_null
+          - relationships: {arguments: {to: ref('dim_account'), field: account_sk}}
+      - name: date_sk
+        data_tests:
+          - not_null
+          - relationships: {arguments: {to: ref('dim_date'), field: date_sk}}
+      - name: trans_type_sk
+        data_tests:
+          - not_null
+          - relationships: {arguments: {to: ref('dim_trans_type'), field: trans_type_sk}}
+      - name: account_id
+        data_tests: [not_null]
+      - name: trans_date
+        data_tests: [not_null]
+      - name: trans_month
+        data_tests: [not_null]
+      - name: batch_month
+        description: First day of the transaction month; replacement scope.
+        data_tests: [not_null]
+      - name: type_code
+        data_tests:
+          - not_null
+          - accepted_values: {arguments: {values: ['PRIJEM', 'VYDAJ', 'VYBER']}}
+      - name: amount
+        data_tests: [not_null]
+      - name: signed_amount
+        description: Positive inflow, negative outflow; additive.
+        data_tests: [not_null]
+      - name: balance_after
+        description: Balance after the transaction; semi-additive.
+        data_tests: [not_null]
+      - name: partner_account
+        description: Text identifier retained from staging, preserving leading zeros.
+
+  - name: fct_account_month
+    description: >-
+      One account x calendar month from account opening through run_month.
+      Empty months carry the last known balance; balances before the first
+      observed transaction remain NULL. Rebuilt on each run so historical
+      corrections propagate. Inflow includes all credits; income excludes bank
+      interest according to dim_trans_type. Closing uses trans_date/trans_id
+      ordering, consistent with the existing risk tier model, which is not
+      proof of intraday economic ordering. Source balance discrepancies are
+      exposed rather than corrected. Balances must not be summed over time.
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: [account_sk, month_end_date_sk]
+    columns:
+      - name: account_sk
+        data_tests:
+          - not_null
+          - relationships: {arguments: {to: ref('dim_account'), field: account_sk}}
+      - name: account_id
+        data_tests: [not_null]
+      - name: trans_month
+        data_tests: [not_null]
+      - name: month_end_date
+        data_tests: [not_null]
+      - name: month_end_date_sk
+        data_tests:
+          - not_null
+          - relationships: {arguments: {to: ref('dim_date'), field: date_sk}}
+      - name: opening_balance
+        description: Previous month closing, or inferred from the first observed transaction; NULL before observation.
+      - name: closing_balance
+        description: Last recorded balance in month, carried forward for empty months; semi-additive.
+      - name: min_balance
+        description: Minimum post-transaction balance; carried balance in an empty month.
+      - name: inflow
+        data_tests: [not_null]
+      - name: outflow
+        description: Positive magnitude of total outgoing transactions.
+        data_tests: [not_null]
+      - name: net_flow
+        data_tests: [not_null]
+      - name: income
+        description: Incoming amount flagged is_income, excluding bank interest.
+        data_tests: [not_null]
+      - name: cash_withdrawal
+        data_tests: [not_null]
+      - name: sanction_interest_amount
+        data_tests: [not_null]
+      - name: loan_payment_amount
+        data_tests: [not_null]
+      - name: n_trans
+        data_tests: [not_null]
+      - name: n_negative_balance
+        description: Number of transactions with negative balance_after, not days or negative empty months.
+        data_tests: [not_null]
+      - name: n_sanction_interest
+        data_tests: [not_null]
+      - name: has_transactions
+        data_tests: [not_null]
+      - name: has_negative_balance
+        description: True only when a transaction in this month has negative balance_after.
+        data_tests: [not_null]
+      - name: has_sanction_interest
+        data_tests: [not_null]
+      - name: has_known_balance
+        data_tests: [not_null]
+      - name: balance_reconciliation_difference
+        description: Closing minus opening minus net_flow; NULL when balance is unknown. See warning test.

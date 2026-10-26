@@ -54,6 +54,19 @@ services:
     networks:
       - berka_net
 
+  pgadmin:
+    image: dpage/pgadmin4:latest
+    container_name: berka_pgadmin
+    environment:
+      PGADMIN_DEFAULT_EMAIL: dw_user@mail.com
+      PGADMIN_DEFAULT_PASSWORD: dw_pass
+    ports:
+      - "5050:80"
+    depends_on:
+      - postgres
+    networks:
+      - berka_net
+
   airflow-webserver:
     <<: *airflow-common
     command: webserver

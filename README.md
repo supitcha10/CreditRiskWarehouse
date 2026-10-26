@@ -148,3 +148,4 @@ Generate and inspect data dictionary and dependency lineage graphs:
 - **Raw contract** (shared with dbt): tables `raw.account`, `raw.client`, ..., `raw."order"`; all columns `text`, lowercase header names (`a1`–`a16` for district), plus `_batch_id`, `_source_file`, `_loaded_at`.
 - **Defaults**: DB `credit_dw`, user `dw_user` / `dw_pass` (same as `dbt_root/profiles.yml`). Airflow metadata lives in a separate `airflow` database on the same server.
 - **raw_data/** CSVs are not committed (download from Kaggle); `target/`, `logs/`, `__pycache__/` are git-ignored.
+- **Role 3 facts, KPI, tests and limitations**: see [Role 3 summary](docs/role3_summary.md) for the file inventory, validation results, balance/snapshot limitations and reproducible checks.
