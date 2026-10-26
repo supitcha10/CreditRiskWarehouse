@@ -1,0 +1,27 @@
+version: 2
+models:
+  - name: agg_bad_rate_cube
+    columns:
+      - name: cube_sk
+        data_tests: [not_null, unique]
+      - name: as_of_month
+        data_tests: [not_null]
+  - name: agg_district_loan_rollup
+    columns:
+      - name: rollup_sk
+        data_tests: [not_null, unique]
+      - name: as_of_month
+        data_tests: [not_null]
+  - name: mart_metrics
+    columns:
+      - name: metric_sk
+        data_tests: [not_null, unique]
+      - name: as_of_month
+        data_tests: [not_null]
+      - name: metric_key
+        data_tests:
+          - not_null
+          - relationships: {arguments: {to: ref('metric_definition'), field: metric_key}}
+      - name: data_status
+        data_tests:
+          - accepted_values: {arguments: {values: ['ok', 'missing_input', 'partial_history', 'undefined_denominator']}}
