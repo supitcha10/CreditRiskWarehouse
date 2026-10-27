@@ -64,12 +64,13 @@ with cohorts as (
     union all
     select 'R003',0,cohort,bad_amount,null,bad_amount,n_loans,'ok' from loan_stats
     union all
+    -- R004 นิยาม = เฉลี่ย S06 ของสินเชื่อที่ไม่ใช่ thin file (thin file มีประวัติไม่พอ จึงไม่นับ)
+    -- n_observations = จำนวนสินเชื่อที่ใช้คำนวณจริง ให้ dashboard แสดงคู่กัน
     select 'R004',window_months,cohort,burden_sum,n_burden,
-        case when n_scored=n_loans and n_burden=n_loans then burden_sum/nullif(n_burden,0) end,
+        case when n_scored=n_loans then burden_sum/nullif(n_burden,0) end,
         coalesce(n_burden,0),
         case when coalesce(n_scored,0)<n_loans then 'missing_input'
-             when coalesce(n_burden,0)=0 then 'undefined_denominator'
-             when n_burden<n_loans then 'partial_history' else 'ok' end from risk_groups
+             when coalesce(n_burden,0)=0 then 'undefined_denominator' else 'ok' end from risk_groups
     union all
     select 'R005',0,'all',n_negative,n_accounts,100.0*n_negative/nullif(n_accounts,0),n_accounts,
         case when n_accounts=0 then 'undefined_denominator' else 'ok' end from account_stats

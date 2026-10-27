@@ -2,7 +2,7 @@ metric_key,metric_name,unit,formula,status_basis
 R001,Bad Loan Rate,%,100 * count(B or D) / count(loans),dataset_final
 R002,Running Delinquency Rate,%,100 * count(D) / count(C or D),dataset_final
 R003,Exposure at Risk,CZK,sum(original amount where B or D),original_principal_not_outstanding
-R004,Avg Payment Burden,ratio,avg(S06) by window and cohort,preapproval_features
+R004,Avg Payment Burden,ratio,avg(S06) of non-thin-file loans by window and cohort,preapproval_features
 R005,Negative-Balance Account Share,%,100 * accounts with negative transaction / opened accounts,monthly_transactions
 R006,Signal Capture Rate at 20 Percent,%,100 * bad in top floor(n*0.2) / all bad,dataset_final
 R007,Lift at 20 Percent,ratio,top20 bad rate / overall bad rate,dataset_final
