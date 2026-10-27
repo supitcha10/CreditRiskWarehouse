@@ -134,10 +134,3 @@ models:
     columns:
       - name: band_order
         data_tests: [unique, not_null]
-
-  - name: agg_district_risk
-    description: "Q2: อัตราว่างงาน / รายได้ vs อัตราหนี้เสีย — roll-up district → region (grain = district / region)"
-    data_tests:
-      - unique_combination:
-          arguments:
-            columns: ["grain", "region", "district_id"]

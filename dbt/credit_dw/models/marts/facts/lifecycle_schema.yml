@@ -1,0 +1,83 @@
+version: 2
+models:
+  - name: fct_standing_order
+    description: "One source standing order; no effective dates, not historical executed payments."
+    columns:
+      - name: order_id
+        data_tests:
+          - not_null
+          - unique
+      - name: account_sk
+        data_tests:
+          - not_null
+          - relationships: {arguments: {to: ref('dim_account'), field: account_sk}}
+      - name: trans_type_sk
+        data_tests:
+          - not_null
+          - relationships: {arguments: {to: ref('dim_trans_type'), field: trans_type_sk}}
+      - name: account_id
+        data_tests: [not_null]
+      - name: amount
+        data_tests: [not_null]
+      - name: has_effective_dates
+        data_tests: [not_null]
+  - name: fct_loan_lifecycle
+    description: "One loan through run_month. Status is dataset-final; payments_made is capped amount-equivalent, not proof of on-time installments. Schedule assumes first due one month after approval."
+    columns:
+      - name: loan_sk
+        data_tests:
+          - not_null
+          - unique
+      - name: loan_id
+        data_tests:
+          - not_null
+          - unique
+      - name: account_sk
+        data_tests:
+          - not_null
+          - relationships: {arguments: {to: ref('dim_account'), field: account_sk}}
+      - name: district_sk
+        data_tests:
+          - not_null
+          - relationships: {arguments: {to: ref('dim_district'), field: district_sk}}
+      - name: owner_client_sk
+        data_tests:
+          - not_null
+          - relationships: {arguments: {to: ref('dim_client'), field: client_sk}}
+      - name: owner_card_sk
+        data_tests:
+          - not_null
+          - relationships: {arguments: {to: ref('dim_card'), field: card_sk}}
+      - name: account_open_date_sk
+        data_tests:
+          - not_null
+          - relationships: {arguments: {to: ref('dim_date'), field: date_sk}}
+      - name: loan_date_sk
+        data_tests:
+          - not_null
+          - relationships: {arguments: {to: ref('dim_date'), field: date_sk}}
+      - name: duration_months
+        data_tests: [not_null]
+      - name: monthly_payment
+        data_tests: [not_null]
+      - name: amount
+        data_tests: [not_null]
+      - name: payments_expected
+        data_tests: [not_null]
+      - name: payments_made
+        data_tests: [not_null]
+      - name: as_of_month
+        data_tests: [not_null]
+      - name: status
+        data_tests: [not_null]
+      - name: first_payment_date_sk
+        data_tests:
+          - relationships: {arguments: {to: ref('dim_date'), field: date_sk}}
+      - name: last_payment_date_sk
+        data_tests:
+          - relationships: {arguments: {to: ref('dim_date'), field: date_sk}}
+      - name: maturity_date_sk
+        description: "Scheduled maturity is covered by dim_date, whose upper bound includes source loan maturities."
+        data_tests:
+          - not_null
+          - relationships: {arguments: {to: ref('dim_date'), field: date_sk}}

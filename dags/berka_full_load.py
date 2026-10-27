@@ -26,9 +26,10 @@ with DAG(
         python_callable=load_all_berka_raw
     )
 
+    # เรียกใช้ /usr/local/bin/dbt โดยตรงตามที่สร้างไว้ใน Dockerfile
     task_dbt_build = BashOperator(
         task_id='dbt_build_all',
-        bash_command='cd /opt/airflow/dbt/credit_dw && dbt build --profiles-dir /opt/airflow/dbt_root'
+        bash_command='cd /opt/airflow/dbt/credit_dw && /usr/local/bin/dbt build --profiles-dir /opt/airflow/dbt_root'
     )
 
     task_load_raw >> task_dbt_build

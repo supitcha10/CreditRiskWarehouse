@@ -15,7 +15,7 @@ dbt/credit_dw/
 │  ├─ intermediate/  int_*      → schema staging · หน้าต่าง 3/6/12 เดือน, ค่าสัญญาณ, แต้ม
 │  └─ marts/                    → schema mart
 │        fct_loan_signals, mart_backtest_grade, mart_backtest_summary, mart_window_comparison,
-│        mart_signal_good_vs_bad, mart_payment_burden_curve, agg_district_risk, mart_watchlist
+│        mart_signal_good_vs_bad, mart_payment_burden_curve, mart_watchlist
 └─ tests/risk/                  singular tests 6 ตัว
 ```
 
@@ -95,7 +95,7 @@ from mart.fct_loan_signals where loan_id = 6111;
 - **S12** แสดงประเภทบัตรตาม ERD แต่แต้มให้แค่ "ไม่มีบัตร +3" เพราะมีสินเชื่อแค่ 36 สัญญาที่มีบัตรก่อนวันกู้ และไม่มีหนี้เสียเลย แยกแต้มตามประเภทบัตรไม่ได้
 - **is_thin_file** = มีรายการไม่ครบทุกเดือนในหน้าต่าง (45 สัญญาในหน้าต่าง 6 เดือน) สัญญาณคำนวณจากข้อมูลน้อย กลุ่มนี้คะแนนเฉลี่ยสูงกว่าอยู่แล้ว (S09 บัญชีใหม่) จึงไม่ได้ปรับแต้มเพิ่ม
 - **Watchlist** `outstanding_amount` = amount − ค่างวด × งวดที่จ่ายแล้ว (นับรายการ UVER หลังวันกู้) ณ วันสุดท้ายของข้อมูล — ใช้ข้อมูลหลังวันกู้ได้เพราะเป็นมุมมองปัจจุบัน ไม่ได้ใช้ให้คะแนน
-- **agg_district_risk** ใช้ชื่อตามแผน (หัวข้อ 6.3) และทำ roll-up district → region ด้วย GROUPING SETS — ถ้าคนที่ 3 จะดูแลต่อ ย้ายไฟล์ได้เลย ไม่ต้องทำซ้ำ
+- **District (Q2)** ใช้ `mart.agg_district_loan_rollup` ของคนที่ 3 ตัวเดียว (มี avg_risk_score / n_grade_d_e ของงานนี้รวมอยู่แล้ว) — agg_district_risk เดิมถูกรวมเข้าไปแล้ว
 - backtest train / test ใช้แต้มชุดเดียวกัน (ตั้งจากข้อมูลทั้งหมด) จึงไม่ใช่ out-of-sample แท้
 
 ## ยังไม่ได้ทำ (ตามแผน)

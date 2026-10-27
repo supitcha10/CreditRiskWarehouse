@@ -1,0 +1,13 @@
+version: 2
+seeds:
+  - name: metric_definition
+    config:
+      tags: [role3]
+    description: Role 3 KPI catalog. Zero window_months means not window-specific.
+    columns:
+      - name: metric_key
+        data_tests: [not_null, unique]
+      - name: metric_name
+        data_tests: [not_null]
+      - name: unit
+        data_tests: [not_null]

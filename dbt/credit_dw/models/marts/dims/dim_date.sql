@@ -1,7 +1,12 @@
--- 1 แถว = 1 วัน ครอบคลุมข้อมูลทั้งหมด (1993-01-01 → 1998-12-31) · role-playing: trans / loan / open / issued
-with days as (
+-- Include scheduled loan maturities as well as observed transaction dates.
+-- Read staging, not lifecycle, to avoid a dimension/fact dependency cycle.
+with bounds as (
+    select greatest(date '1998-12-31',
+        coalesce(max((loan_date + duration_months * interval '1 month')::date), date '1998-12-31')) as last_date
+    from {{ ref('stg_loan') }}
+), days as (
     select d::date as full_date
-    from generate_series(date '1993-01-01', date '1998-12-31', interval '1 day') d
+    from bounds cross join lateral generate_series(date '1993-01-01', last_date, interval '1 day') d
 )
 select
     to_char(full_date, 'YYYYMMDD')::int                    as date_sk,
