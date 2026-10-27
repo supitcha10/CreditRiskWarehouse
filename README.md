@@ -94,6 +94,54 @@ Verify that all containers are healthy (`docker compose ps`).
 
 ---
 
+### 3.1 Complete Run (from zero to all marts + risk tier history)
+
+Run the two DAGs **in this order, one at a time**:
+
+| Step | DAG | What it does | Time |
+| :--- | :--- | :--- | :--- |
+| 1 | `berka_full_load` | Loads the 8 CSVs into `raw`, then `dbt build` (seeds, staging, core, risk analytics, marts, tests) | ~3–5 min |
+| 2 | `berka_time_machine` | Replays 72 months (1993-01 → 1998-12): incremental `fct_transaction`, SCD2 snapshot of account risk tier, `dim_account_risk_tier`, `mart_metrics` | ~30–35 min |
+
+1. `berka_full_load`: unpause → **Trigger DAG** → wait until the run is **success**. Two `WARN` tests (`assert_balance_reconciles`, `warn_metric_readiness`) are expected (see [Role 3 summary](docs/role3_summary.md)).
+2. `berka_time_machine`: just **unpause** it (do not click Trigger). `catchup=True` creates all 72 monthly runs automatically and runs them one by one (`max_active_runs=1`).
+   - The first month (1993-01) drops the old snapshot; later months show `reset_snapshot` as **skipped** — that is expected.
+   - A month is OK when `dbt_build_month`, `dbt_snapshot_risk_tier` and `dbt_build_tier_history_and_kpi` are all green.
+
+> ⚠️ **Do not trigger `berka_full_load` while `berka_time_machine` is still running.** `full_load` runs the snapshot with the default `run_month` (1998-12) and inserts 1998-12 versions in the middle of the replay. The last month then fails with `unique_dim_account_risk_tier_account_risk_tier_sk` (duplicate keys). Fix: replay the Time Machine from scratch (below).
+>
+> Also do not use **Trigger DAG** on `berka_time_machine`: a manual run uses today's date as `run_month`.
+
+**Replay the Time Machine from scratch** (clears its run history; month 1993-01 resets the snapshot):
+
+```bash
+docker exec berka_airflow_scheduler bash -c "airflow dags delete berka_time_machine -y; airflow dags reserialize; airflow dags unpause berka_time_machine"
+```
+
+**Check the result** after all 72 runs are green:
+
+```bash
+docker compose exec postgres psql -U dw_user -d credit_dw -c "
+SELECT count(*) AS versions, count(DISTINCT account_id) AS accounts FROM core.snap_account_risk_tier;
+" -c "
+SELECT data_status, count(*) FROM mart.mart_metrics GROUP BY 1;
+"
+```
+
+Expected: 8,536 versions for 4,500 accounts, and every `mart_metrics` row `ok`.
+
+**Reading a failed task's log:** in the Grid view click the red **square** of the task (not the bar above it) → **Logs** tab → scroll to the bottom for `ERROR` and `Done. PASS=… ERROR=…`. Files are also in `logs/dag_id=<dag>/run_id=<run>/task_id=<task>/attempt=<n>.log`.
+
+**Start over completely** (wipes the database volume):
+
+```bash
+docker compose down -v
+```
+
+Then `docker compose up -d --build` and repeat steps 1–2.
+
+---
+
 ### 4. Database Verification
 To inspect record counts and data integrity via SQL:
 
@@ -138,7 +186,9 @@ Generate and inspect data dictionary and dependency lineage graphs:
    - **Database Name**: `credit_dw`
    - **Username**: `dw_user`
    - **Password**: `dw_pass`
-3. Explore `staging` and `core` schemas to build interactive credit risk and customer dashboards.
+3. Explore `staging`, `core` and `mart` schemas to build interactive credit risk and customer dashboards.
+
+**pgAdmin** (optional SQL browser): **`http://localhost:5050`**, login `dw_user@mail.com` / `dw_pass`. Register a server with host `postgres`, port `5432`, user `dw_user` / `dw_pass`.
 
 ---
 
